@@ -36,4 +36,4 @@
 - 遇到 HTML / 非 JSON 验证页时自动刷新 ckey 并重试
 - 滑块 / 安全验证是终态，不自动死循环，交给验证页或 `exam verify`
 
-更早版本见 [git 提交历史](https://github.com/NYZ1108/zhihuishu_tools/commits/main)。
+更早版本见 [git 提交历史](https://github.com/NOUOYZ/zhihuishu_tools/commits/main)。
