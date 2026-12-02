@@ -2,6 +2,8 @@
 
 > zhihuishu_tools · 逆向接口与流程
 
+[← 返回 README](../README.md) · [命令](COMMANDS.md) · [接口](API.md) · [踩坑](PITFALLS.md)
+
 ## 目录
 
 - [两种题型（重要）](#两种题型重要)
@@ -40,7 +42,7 @@
 
 ## 作业提交的完整流程（2026-10 实测）
 
-```
+```text
 ① examInit          建立作答会话   ← 不调则答案不落库
 ② saveAnswer × N    逐题保存        result 为 optionId 数组
 ③ examAnswersQuery  验证落库        ← 必须带 studentId，否则恒返回 []
@@ -59,13 +61,13 @@
 
 ### 待办作业列表
 
-```
+```http
 GET /student-course/stu/todo/findNoFinishTaskTotal?keyword=&type=&pageNum=1&pageSize=100
 ```
 
 ### 作业详情
 
-```
+```http
 POST /student-homework/homeworkStudent/getStudentHomeworkDetail
 Body: {"term":20271,"courseId":"...","homeworkId":"...","groupId":""}
 → stuName / classId / status / absScore / submitTime / selectQuestionVO{paperId,examId}
@@ -73,14 +75,14 @@ Body: {"term":20271,"courseId":"...","homeworkId":"...","groupId":""}
 
 ### 试卷题目
 
-```
+```http
 POST /student-homework/homeworkStudentExam/queryExamInfo
 Body: {term, courseId, homeworkId, examId, paperId, groupId}
 ```
 
 ### 标准答案（关键）
 
-```
+```http
 POST /question-base-platform/paperSolidification/findSolidifyList
 Body: {"ids":["<examId>"], "isNeedAnswer":true, "isNeedAnswerAnalysis":true,
        "courseId":"...", "term":20271}
@@ -89,7 +91,7 @@ Body: {"ids":["<examId>"], "isNeedAnswer":true, "isNeedAnswerAnalysis":true,
 
 ### 单题保存
 
-```
+```http
 POST /student-homework/homeworkStudentExam/saveAnswer
 Body: {"homeworkId","studentId","paperId","examId","questionId",
        "result":["<optionId>", ...], "fileList":[], "child":[],
@@ -109,7 +111,7 @@ Body: {"homeworkId","studentId","paperId","examId","questionId",
 
 ### 验证落库
 
-```
+```http
 POST /student-homework/homeworkStudentExam/examAnswersQuery
 Body: {"homeworkId","studentId","paperId","examId","courseId","term"}
 → data[] 每题的 result 和 answerScore
@@ -119,7 +121,7 @@ Body: {"homeworkId","studentId","paperId","examId","courseId","term"}
 
 ### 提交
 
-```
+```http
 POST /student-homework/homeworkReview/submitHomework
 Body: {"homeworkId","classId","courseId","term":20271}
 ```
@@ -128,7 +130,7 @@ Body: {"homeworkId","classId","courseId","term":20271}
 
 ### 申请重做（需老师批准）
 
-```
+```http
 POST /student-homework/homeworkStudentRedo/apply/redo
 Body: {"homeworkId","courseId","classId","term":20271}
 → {"code":200,"data":true}
@@ -143,7 +145,7 @@ Body: {"homeworkId","courseId","classId","term":20271}
 
 ### 视频进度上报
 
-```
+```http
 POST /student-course/study/student/record/report
 Body: courseId, resourceId, startWatchTime, endWatchTime,
       startDate, endDate, studyTotalTime, clientType
@@ -151,12 +153,12 @@ Body: courseId, resourceId, startWatchTime, endWatchTime,
 
 服务端按 `studyTotalTime` 累加。
 
-```
+```http
 GET /student-course/study/student/resource/detail
 → endWatchTime / completeRate / duration / isFinished
 ```
 
-```
+```http
 POST /student-course/study/student/resource/queryTree
 Body: {"libraryFolderId","classId","courseId","term":20271}
 ```

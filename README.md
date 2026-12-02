@@ -3,10 +3,13 @@
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Python](https://img.shields.io/badge/python-3.8%2B-3776AB)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-4B5563)
+![Stars](https://img.shields.io/github/stars/NOUOYZ/zhihuishu_tools?style=flat)
+![Last commit](https://img.shields.io/github/last-commit/NOUOYZ/zhihuishu_tools)
 
 用命令行推进智慧树 / Hike 课程视频、导出与提交作业、完成选修课章节测试。纯 cookie 驱动，不需要抓包，也不需要 root。
 
-> ⚠️ **免责声明**：本项目仅供学习与技术研究使用。使用本工具可能违反平台用户协议，账号风险与使用后果由使用者自行承担。请勿用于商业售卖或代刷牟利。
+> [!WARNING]
+> **免责声明**：本项目仅供学习与技术研究使用。使用本工具可能违反平台用户协议，账号风险与使用后果由使用者自行承担。请勿用于商业售卖或代刷牟利。
 
 ## 特性
 

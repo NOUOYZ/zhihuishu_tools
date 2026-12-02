@@ -2,6 +2,8 @@
 
 > zhihuishu_tools · 限制、差异与常见坑
 
+[← 返回 README](../README.md) · [命令](COMMANDS.md) · [接口](API.md) · [踩坑](PITFALLS.md)
+
 ## 目录
 
 - [性能与可靠性](#性能与可靠性)
@@ -13,7 +15,7 @@
 
 ## 性能与可靠性
 
-```
+```text
 单请求（连接池）      0.33s   （首次 0.83s 含 TLS 握手）
 saveAnswer 并发 8 路  0.02s/题
 80 题保存             1.9s
@@ -45,7 +47,7 @@ saveAnswer 并发 8 路  0.02s/题
 所有走序号的命令（`save` / `commit` / `submit` / `redo` / `hwjson` / `template` / `answers`）
 都经过 `_resolve_hw`，因此全部受保护。
 
-```
+```text
 ❌ 序号已错位：tasks 时第 1 条是「第三章测试」，现在第 1 条是「第一章测试」。
    已中止，未提交任何答案。请重新 tasks 拿最新序号，或直接传 homeworkId。
 ```
@@ -55,7 +57,8 @@ saveAnswer 并发 8 路  0.02s/题
 
 **`_TODO_CACHE` 只用于显示和按 `homeworkId` 查找加速，不参与安全判定**（安全判定一律用新拉的列表）。
 
-> ⚠️ 按序号操作前必须先执行 `tasks` / `task` 建立快照，否则会被安全检查中止；
+> [!WARNING]
+> 按序号操作前必须先执行 `tasks` / `task` 建立快照，否则会被安全检查中止；
 > 直接传 `homeworkId` 不受影响。
 
 **最稳的用法仍是直接传 `homeworkId`**，完全不经过序号逻辑：

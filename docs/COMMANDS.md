@@ -2,6 +2,8 @@
 
 > zhihuishu_tools · 完整命令参考
 
+[← 返回 README](../README.md) · [命令](COMMANDS.md) · [接口](API.md) · [踩坑](PITFALLS.md)
+
 ## 目录
 
 - [先选对取 cookie 的方式（按环境）](#先选对取-cookie-的方式按环境)
@@ -36,8 +38,9 @@
 | 电脑无浏览器 / 企业策略禁调试 | **`import`** | F12 → Network → 复制 Cookie 请求头 |
 | 手机无 root | **`import`** | 同上（同事在自己电脑登录后把 Cookie 头发你） |
 
-> ⚠️ **手机上通常没有 Edge/Chrome，`login` 会直接报「没找到可用的浏览器」**，请改用 `sync` 或 `import`。
-> ⚠️ `sync` 读的是 Via **当前登录态**：如果 Via 里换过号，同步出来的就是新号，旧号需要它重新登录后再同步。
+> [!WARNING]
+> **手机上通常没有 Edge/Chrome，`login` 会直接报「没找到可用的浏览器」**，请改用 `sync` 或 `import`。
+> `sync` 读的是 Via **当前登录态**：如果 Via 里换过号，同步出来的就是新号，旧号需要它重新登录后再同步。
 
 ## 命令总览
 
@@ -97,7 +100,8 @@
 | `login` | `--browser-path <exe>` | 直接指定浏览器可执行文件路径（或设 `HIKE_BROWSER_PATH`） |
 | `login` | `--timeout N` | 最长等待登录秒数（默认 300） |
 
-> ⚠️ 答案文件（`save` / `submit` 的最后一个参数）如果**不存在、不是合法 JSON、
+> [!WARNING]
+> 答案文件（`save` / `submit` 的最后一个参数）如果**不存在、不是合法 JSON、
 > 没有答案或条目缺少 `questionId`**，会**直接报错中止**，不会静默降级成空答案；
 > 指定 `--auto` 时答案文件会被忽略（输出里有提示）。
 
@@ -106,7 +110,8 @@
 cookie 过期 / 换电脑 / 首次使用时，**不需要用户碰 F12，也不需要 root 权限**。
 > `login` 默认从**考试页**进入，一次登录同时拿到老平台和选修课新平台 cookie；
 > 如果只想登教学中心，可设 `HIKE_LOGIN_URL=https://hike-teaching-center.polymas.com/`。
-> ⚠️ **前提：本机已安装 Edge 或 Chrome。手机上通常两者都没有，请改用 `sync`（Android + Via + root）**
+> [!WARNING]
+> **前提：本机已安装 Edge 或 Chrome。手机上通常两者都没有，请改用 `sync`（Android + Via + root）**
 > **或 `import`（F12 复制 Cookie 头）。**
 
 ```bash
@@ -131,7 +136,8 @@ python hike.py login --browser chrome --timeout 600 --json
 > **无图形界面的服务器 / 容器里没有浏览器，请直接用 `import`（F12 复制 Cookie 头）。**
 > 若提示「调试端口未就绪」，通常是安全软件/企业策略禁用了浏览器远程调试，
 > 退回 F12 复制 Cookie 头 + `import` 即可。
-> ⚠️ 浏览器 `login` 得到的 cookie 可能不含 nid token（`info` 里 nid 显示为空是正常的）；
+> [!WARNING]
+> 浏览器 `login` 得到的 cookie 可能不含 nid token（`info` 里 nid 显示为空是正常的）；
 > `save` / `submit` 会自动从作业详情接口取 `studentId`，不影响功能。
 
 ## 差异化规则（自动判定）
