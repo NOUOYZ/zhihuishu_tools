@@ -2285,7 +2285,7 @@ def hw_std_answers(cookie, course, exam_id, term=None):
     out = {}
     for item in data:
         for g in ((item.get('paperContent') or {}).get('groupList') or []):
-            for q in (g.get('questList') or []):
+            for q, _parent in _paper_questions(g.get('questList')):
                 letters = [o.get('orderNo') for o in (q.get('optionList') or []) if o.get('isCorrect')]
                 if letters:
                     out[q.get('questionId')] = letters
@@ -2311,7 +2311,7 @@ def hw_std_answers_full(cookie, course, exam_id, term=None):
     out = []
     for item in data:
         for g in ((item.get('paperContent') or {}).get('groupList') or []):
-            for q in (g.get('questList') or []):
+            for q, _parent in _paper_questions(g.get('questList')):
                 correct = [o for o in (q.get('optionList') or []) if o.get('isCorrect')]
                 if not correct:
                     continue
@@ -5396,7 +5396,7 @@ def cmd_hwjson(account, idx_or_id):
             sq.get('paperId'), sq.get('examId')) or {}
         option_orders = {}
         for g in ((paper.get('paperContent') or {}).get('groupList') or []):
-            for pq in (g.get('questList') or []):
+            for pq, _pp in _paper_questions(g.get('questList')):
                 qid = str(pq.get('questionId') or '')
                 option_orders[qid] = {
                     str(o.get('optionId')): str(o.get('orderNo') or '')
@@ -5424,13 +5424,13 @@ def cmd_hwjson(account, idx_or_id):
            'paperId': sq.get('paperId'), 'examId': sq.get('examId'),
            'questions': []}
     for g in ((paper.get('paperContent') or {}).get('groupList') or []):
-        for q in (g.get('questList') or []):
+        for q, _parent in _paper_questions(g.get('questList')):
             qtype = q.get('questionTypeId')
             opts = q.get('optionList') or []
             is_fill = qtype == 3
             is_choice = qtype in (1, 2, 4) or bool(opts)
             is_subjective = (not is_fill) and (not is_choice)
-            out['questions'].append({
+            item = {
                 'questionId': q.get('questionId'),
                 'type': q.get('questionTypeName'),
                 'typeId': qtype,
@@ -5444,7 +5444,12 @@ def cmd_hwjson(account, idx_or_id):
                             for o in opts],
                 'selected': selected_map.get(str(q.get('questionId') or ''), ''),
                 'selectedTexts': selected_texts_map.get(str(q.get('questionId') or ''), []),
-            })
+            }
+            if _parent is not None:
+                # 阅读理解等大题：子题带上材料，App 展示与 AI 作答都需要上下文。
+                item['material'] = _parent.get('content') or ''
+                item['parentId'] = _parent.get('questionId')
+            out['questions'].append(item)
     JSON_DATA.update(out)
     JSON_DATA['account'] = info.get('name') or label
     if JSON_MODE:
@@ -5526,7 +5531,7 @@ def cmd_template(account, idx_or_id, out_file=None):
     print('-' * 60)
     n_fill = n_choice = n_subjective = 0
     for g in ((p.get('paperContent') or {}).get('groupList') or []):
-        for q in (g.get('questList') or []):
+        for q, _parent in _paper_questions(g.get('questList')):
             qid = q.get('questionId')
             qtype = q.get('questionTypeId')
             opts_list = q.get('optionList') or []
@@ -5560,6 +5565,24 @@ def cmd_template(account, idx_or_id, out_file=None):
     return tpl
 
 
+def _paper_questions(quest_list):
+    """展平试卷题目。
+
+    阅读理解(typeId=9)这类大题的题干在父级，真正可作答的是 childList 里的子题。
+    这里把子题展开，并带上父题题干作为材料（material），供 App 展示和 AI 作答。
+    返回 [(题目 dict, 父题 dict 或 None)]。
+    """
+    out = []
+    for q in (quest_list or []):
+        kids = q.get('childList') or []
+        if kids:
+            for ch in kids:
+                out.append((ch, q))
+        else:
+            out.append((q, None))
+    return out
+
+
 def _load_ctx(info, course, hw):
     """建立作业上下文：详情 + 试卷 + optionId 映射表 + 题型
 
@@ -5575,7 +5598,7 @@ def _load_ctx(info, course, hw):
     p = hw_paper(info['cookie'], course, hw, paper, exam)
     optmap, qtypes, letters = {}, {}, {}
     for g in ((p.get('paperContent') or {}).get('groupList') or []):
-        for q in (g.get('questList') or []):
+        for q, _parent in _paper_questions(g.get('questList')):
             qid = q.get('questionId')
             opts = q.get('optionList') or []
             m = {o.get('orderNo'): o.get('optionId') for o in opts}

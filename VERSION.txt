@@ -1,6 +1,6 @@
-﻿hike_tools 2026-12-01 v55
-基于 v54
+hike_tools 2026-12-08 v56
+基于 v55
 本轮改动:
-- 刷课新增 --videos N 按量模式，run/runall 均支持
-- 按量模式只处理前 N 个未完成视频，不处理文档
-- 保留 v54 的隐私清理与无缓存发布
+- 适配阅读理解题型（questionTypeId=9）：自动展开 childList 子题，子题带父题材料
+- hwjson / template / _load_ctx / 标准答案 全部按展平后的题目处理，子题可正常保存答案
+- 保持 v55 的刷课按量与提交参数不变
