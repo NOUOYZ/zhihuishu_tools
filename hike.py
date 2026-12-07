@@ -2240,8 +2240,13 @@ def hw_paper(cookie, course, homework, paper=None, exam=None, term=None):
     return j.get('data') or {}
 
 def hw_save_answer(cookie, course, homework, student_id, question_id,
-                   option_ids, paper=None, exam=None, term=None):
-    """单题保存答案（正确格式：result 存 optionId 列表）"""
+                   option_ids, paper=None, exam=None, term=None, child=None):
+    """保存单题答案。
+
+    普通题：questionId + result(optionId 列表)。
+    阅读理解等大题：questionId 传父题，result 留空，child 传
+    [{'questionId': 子题id, 'result': [optionId...], 'fileList': [], 'child': []}]。
+    """
     body = {
         'homeworkId': homework,
         'studentId': student_id,
@@ -2250,7 +2255,7 @@ def hw_save_answer(cookie, course, homework, student_id, question_id,
         'questionId': question_id,
         'result': option_ids,
         'fileList': [],
-        'child': [],
+        'child': child or [],
         'courseId': course,
         'term': term or TERM,
     }
@@ -5597,6 +5602,7 @@ def _load_ctx(info, course, hw):
     class_id = d.get('classId') or ''
     p = hw_paper(info['cookie'], course, hw, paper, exam)
     optmap, qtypes, letters = {}, {}, {}
+    child_parent, parent_children = {}, {}
     for g in ((p.get('paperContent') or {}).get('groupList') or []):
         for q, _parent in _paper_questions(g.get('questList')):
             qid = q.get('questionId')
@@ -5605,10 +5611,16 @@ def _load_ctx(info, course, hw):
             optmap[qid] = m
             letters[qid] = {v: k for k, v in m.items()}
             qtypes[qid] = (q.get('questionTypeId'), len(opts))
+            if _parent is not None:
+                # 阅读理解等大题：子题答案要挂在父题下面提交，平台才认。
+                pid = _parent.get('questionId')
+                child_parent[qid] = pid
+                parent_children.setdefault(pid, []).append(qid)
     return {
         'detail': d, 'paper': paper, 'exam': exam,
         'class_id': class_id, 'optmap': optmap,
         'qtypes': qtypes, 'letters': letters,
+        'child_parent': child_parent, 'parent_children': parent_children,
         # 浏览器 login 得到的 cookie 可能不含 nid token（cookie_identity 解析不到）；
         # 此时用作业详情接口返回的 studentId 兜底，否则 save/submit 会拿空 studentId。
         'student_id': info.get('nid') or d.get('studentId') or '',
@@ -5863,19 +5875,39 @@ def cmd_save(account, idx_or_id, json_file=None, auto=False, dry=False,
         letters = a.get('answer') or ''
         return qid, [x for x in (optmap.get(qid, {}).get(c) for c in letters) if x]
     tasks = [_ids_of(a) for a in answers]
-    todo = [(qid, ids) for qid, ids in tasks if ids]
-    empty = [qid for qid, ids in tasks if not ids]
-    print('② saveAnswer... 共 %d 题，并发 %d 路' % (len(todo), workers))
+    # 阅读理解等大题：子题答案必须合并成一次「父题 + child 数组」提交，
+    # 否则平台能收下但评分时按父题找不到答案，直接判 0 分。
+    child_parent = ctx.get('child_parent') or {}
+    parent_children = ctx.get('parent_children') or {}
+    grouped, direct, empty = {}, [], []
+    for qid, ids in tasks:
+        if not ids:
+            empty.append(qid)
+            continue
+        pid = child_parent.get(qid)
+        if pid:
+            grouped.setdefault(pid, {})[qid] = ids
+        else:
+            direct.append((qid, ids))
+    todo = [(qid, ids, None) for qid, ids in direct]
+    for pid, m in grouped.items():
+        rows = [{'questionId': cid, 'result': m[cid], 'fileList': [], 'child': []}
+                for cid in parent_children.get(pid, []) if cid in m]
+        if rows:
+            todo.append((pid, [], rows))
+    print('② saveAnswer... 共 %d 项（其中 %d 个大题含子题），并发 %d 路'
+          % (len(todo), len(grouped), workers))
     t0 = time.time()
     ok, fail = 0, []
     lock = threading.Lock()
     done = [0]
 
-    def _one(qid, ids, retry=1):
+    def _one(qid, ids, child=None, retry=1):
         last = None
         for attempt in range(retry + 1):
             try:
-                j = hw_save_answer(info['cookie'], course, hw, student_id, qid, ids, paper, exam)
+                j = hw_save_answer(info['cookie'], course, hw, student_id, qid, ids,
+                                   paper, exam, child=child)
                 if j.get('code') == 200:
                     return True, None
                 last = str(j.get('msg') or j.get('code'))[:40]
@@ -5886,7 +5918,7 @@ def cmd_save(account, idx_or_id, json_file=None, auto=False, dry=False,
         return False, last
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        futs = {pool.submit(_one, qid, ids): qid for qid, ids in todo}
+        futs = {pool.submit(_one, qid, ids, child): qid for qid, ids, child in todo}
         for f in as_completed(futs):
             qid = futs[f]
             try:
@@ -5993,10 +6025,16 @@ def cmd_commit(account, idx_or_id, force=False):
     q = hw_my_answers(info['cookie'], course, hw, student_id, paper, exam)
     raw = q.get('data') or []
     # 有实际内容的才算答过：选择/填空都是数组，空数组或全空串视为未答
+    optmap = ctx['optmap']
     got = []
     for it in raw:
-        res = it.get('result')
-        if isinstance(res, list) and any(str(x).strip() for x in res if x is not None):
+        qid = it.get('questionId')
+        res = it.get('result') or []
+        kids = it.get('child') or []
+        answered = isinstance(res, list) and any(str(x).strip() for x in res if x is not None)
+        if kids and any((k.get('result') or []) for k in kids):
+            answered = True
+        if qid in optmap and answered:
             got.append(it)
     total = len(ctx['optmap'])
     print('服务端已答: %d / %d 题' % (len(got), total))
